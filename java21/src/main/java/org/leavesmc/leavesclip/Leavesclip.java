@@ -32,11 +32,11 @@ import java.nio.file.Path;
 import java.util.*;
 
 public final class Leavesclip {
-    public static final Logger logger = new SimpleLogger("Leavesclip");
+    public static final Logger logger = new SimpleLogger("Cherriesclip");
 
     public static void main(final String[] args) {
         if (Path.of("").toAbsolutePath().toString().contains("!")) {
-            logger.error("Leavesclip may not run in a directory containing '!'. Please rename the affected folder");
+            logger.error("Cherriesclip may not run in a directory containing '!'. Please rename the affected folder");
             System.exit(1);
         }
 

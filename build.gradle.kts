@@ -84,10 +84,10 @@ publishing {
             withoutBuildIdentifier()
 
             pom {
-                val repoPath = "LeavesMC/Leavesclip"
+                val repoPath = "CherriesMC/Cherriesclip"
                 val repoUrl = "https://github.com/$repoPath"
 
-                name.set("Leavesclip")
+                name.set("Cherriesclip")
                 description.set(project.description)
                 url.set(repoUrl)
                 packaging = "jar"
@@ -95,7 +95,7 @@ publishing {
                 licenses {
                     license {
                         name.set("MIT")
-                        url.set("$repoUrl/blob/main/license.txt")
+                        url.set("$repoUrl/blob/cherries/1.21.8/license.txt")
                         distribution.set("repo")
                     }
                 }
@@ -129,17 +129,19 @@ publishing {
         }
 
         repositories {
-            val url = if (isSnapshot) {
+            val url = System.getenv("CHERRIES_MAVEN_URL") ?: if (isSnapshot) {
                 "https://repo.leavesmc.org/snapshots"
             } else {
                 "https://repo.leavesmc.org/releases"
             }
 
             maven(url) {
-                name = "leaves"
-                credentials(PasswordCredentials::class) {
-                    username = System.getenv("LEAVES_USERNAME")
-                    password = System.getenv("LEAVES_PASSWORD")
+                name = "cherries"
+                if (System.getenv("CHERRIES_MAVEN_USERNAME") != null) {
+                    credentials(PasswordCredentials::class) {
+                        username = System.getenv("CHERRIES_MAVEN_USERNAME")
+                        password = System.getenv("CHERRIES_MAVEN_PASSWORD")
+                    }
                 }
             }
         }

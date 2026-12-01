@@ -42,7 +42,7 @@ public class AutoUpdate {
             useAutoUpdateJar = true;
 
             if (!detectionLeavesclipVersion()) {
-                logger.error("Leavesclip version detection in server core: {} failed!", autoUpdateCorePath);
+                logger.error("Cherriesclip version detection in server core: {} failed!", autoUpdateCorePath);
                 System.exit(1);
             }
 
