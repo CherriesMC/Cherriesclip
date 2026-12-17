@@ -10,7 +10,15 @@ jobs:
   publish:
     if: github.server_url != 'https://github.com'
     runs-on: ubuntu-latest
+    container: cr.eventuath.com/docker.io/library/gradle:8.12-jdk21
     steps:
+      - name: Ensure git and curl
+        run: |
+          if ! command -v git >/dev/null || ! command -v curl >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends git curl ca-certificates
+          fi
+
       - name: Checkout
         env:
           MAVEN_DEPLOY_TOKEN: ${{ secrets.MAVEN_DEPLOY_TOKEN }}
@@ -18,15 +26,9 @@ jobs:
           git clone "https://OutHimic:${MAVEN_DEPLOY_TOKEN}@hub.eventuath.com/CherriesMC/Cherriesclip.git" .
           git checkout "${GITHUB_SHA}"
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: "21"
-          distribution: "temurin"
-
       - name: Publish to staging
         run: |
-          CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" ./gradlew publish --console=plain
+          CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" gradle publish --console=plain
 
       - name: Push Maven repository
         env:
