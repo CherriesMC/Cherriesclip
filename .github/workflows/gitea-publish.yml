@@ -1,0 +1,43 @@
+name: Publish Cherriesclip (Gitea)
+
+on:
+  push:
+    branches: [ cherries/1.21.8 ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    if: github.server_url != 'https://github.com'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+
+      - name: Publish to staging
+        run: |
+          CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" ./gradlew publish --console=plain
+
+      - name: Push Maven repository
+        env:
+          MAVEN_DEPLOY_TOKEN: ${{ secrets.MAVEN_DEPLOY_TOKEN }}
+        run: |
+          git clone --depth 1 --branch gh-pages "https://OutHimic:${MAVEN_DEPLOY_TOKEN}@hub.eventuath.com/CherriesMC/maven.git" /tmp/cherries-maven
+          cp -r build/tooling-maven/. /tmp/cherries-maven/
+          cd /tmp/cherries-maven
+          git config user.email "ci@hub.eventuath.com"
+          git config user.name "Cherries CI"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Maven repository has no changes"
+          else
+            git commit -m "Publish Cherriesclip"
+            git push origin gh-pages
+            echo "Maven repository updated"
+          fi
