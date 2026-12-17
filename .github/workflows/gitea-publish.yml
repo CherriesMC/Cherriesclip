@@ -28,7 +28,21 @@ jobs:
         env:
           MAVEN_DEPLOY_TOKEN: ${{ secrets.MAVEN_DEPLOY_TOKEN }}
         run: |
-          git clone --depth 1 --branch gh-pages "https://OutHimic:${MAVEN_DEPLOY_TOKEN}@hub.eventuath.com/CherriesMC/maven.git" /tmp/cherries-maven
+          set -e
+          cloned=0
+          for i in 1 2 3 4 5; do
+            rm -rf /tmp/cherries-maven
+            if git clone --depth 1 --branch gh-pages "https://OutHimic:${MAVEN_DEPLOY_TOKEN}@hub.eventuath.com/CherriesMC/maven.git" /tmp/cherries-maven; then
+              cloned=1
+              break
+            fi
+            echo "clone failed, retry ${i}"
+            sleep 15
+          done
+          if [ "${cloned}" != "1" ]; then
+            echo "Failed to clone maven repository" >&2
+            exit 1
+          fi
           cp -r build/tooling-maven/. /tmp/cherries-maven/
           cd /tmp/cherries-maven
           git config user.email "ci@hub.eventuath.com"
@@ -38,6 +52,18 @@ jobs:
             echo "Maven repository has no changes"
           else
             git commit -m "Publish Cherriesclip"
-            git push origin gh-pages
+            pushed=0
+            for i in 1 2 3 4 5; do
+              if git push origin gh-pages; then
+                pushed=1
+                break
+              fi
+              echo "push failed, retry ${i}"
+              sleep 15
+            done
+            if [ "${pushed}" != "1" ]; then
+              echo "Failed to push maven repository" >&2
+              exit 1
+            fi
             echo "Maven repository updated"
           fi
