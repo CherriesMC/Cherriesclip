@@ -23,7 +23,8 @@ jobs:
             apt-get install -y --no-install-recommends curl tar ca-certificates
           fi
           fetch() {
-            out="$1"; shift
+            local out="$1" url i
+            shift
             for url in "$@"; do
               for i in 1 2 3; do
                 rm -f "$out"
@@ -37,7 +38,7 @@ jobs:
             return 1
           }
           fetch_parts() {
-            name="$1"; count="$2"; out="$3"
+            local name="$1" count="$2" out="$3" base n part
             base="https://hub.eventuath.com/CherriesMC/maven/releases/download/ci-toolchain"
             rm -f "$out"
             n=0
