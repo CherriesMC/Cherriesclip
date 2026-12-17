@@ -10,14 +10,26 @@ jobs:
   publish:
     if: github.server_url != 'https://github.com'
     runs-on: ubuntu-latest
-    container: cr.eventuath.com/docker.io/library/gradle:8.12-jdk21
+    env:
+      JAVA_HOME: /opt/jdk21
     steps:
-      - name: Ensure git and curl
+      - name: Install JDK 21 and Gradle
+        env:
+          GRADLE_VERSION: 8.12
         run: |
-          if ! command -v git >/dev/null || ! command -v curl >/dev/null; then
+          set -e
+          if ! command -v curl >/dev/null || ! command -v tar >/dev/null; then
             apt-get update
-            apt-get install -y --no-install-recommends git curl ca-certificates
+            apt-get install -y --no-install-recommends curl tar ca-certificates
           fi
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/jdk21.tar.gz "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/linux/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+          mkdir -p /opt/jdk21
+          tar -xzf /tmp/jdk21.tar.gz -C /opt/jdk21 --strip-components=1
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/gradle.zip "https://mirrors.cloud.tencent.com/gradle/gradle-${GRADLE_VERSION}-bin.zip"
+          cd /opt
+          /opt/jdk21/bin/jar xf /tmp/gradle.zip
+          /opt/jdk21/bin/java -version
+          /opt/gradle-${GRADLE_VERSION}/bin/gradle --version | head -n 6
 
       - name: Checkout
         env:
@@ -28,7 +40,7 @@ jobs:
 
       - name: Publish to staging
         run: |
-          CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" gradle publish --console=plain
+          CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" /opt/gradle-8.12/bin/gradle publish --console=plain
 
       - name: Push Maven repository
         env:
