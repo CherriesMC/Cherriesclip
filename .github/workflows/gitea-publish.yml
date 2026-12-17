@@ -22,10 +22,28 @@ jobs:
             apt-get update
             apt-get install -y --no-install-recommends curl tar ca-certificates
           fi
-          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/jdk21.tar.gz "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/linux/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+          fetch() {
+            out="$1"; shift
+            for url in "$@"; do
+              for i in 1 2 3; do
+                rm -f "$out"
+                if curl -fsSL --connect-timeout 30 --speed-time 30 --speed-limit 1024 --retry 3 --retry-all-errors --retry-delay 5 -o "$out" "$url"; then
+                  return 0
+                fi
+                echo "download failed (${i}/3): ${url}"
+                sleep 5
+              done
+            done
+            return 1
+          }
+          fetch /tmp/jdk21.tar.gz \
+            "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/linux/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz" \
+            "https://aka.ms/download-jdk/microsoft-jdk-21-linux-x64.tar.gz"
           mkdir -p /opt/jdk21
           tar -xzf /tmp/jdk21.tar.gz -C /opt/jdk21 --strip-components=1
-          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/gradle.zip "https://mirrors.cloud.tencent.com/gradle/gradle-${GRADLE_VERSION}-bin.zip"
+          fetch /tmp/gradle.zip \
+            "https://mirrors.cloud.tencent.com/gradle/gradle-${GRADLE_VERSION}-bin.zip" \
+            "https://mirrors.huaweicloud.com/gradle/gradle-${GRADLE_VERSION}-bin.zip"
           cd /opt
           /opt/jdk21/bin/jar xf /tmp/gradle.zip
           chmod +x /opt/gradle-${GRADLE_VERSION}/bin/gradle
