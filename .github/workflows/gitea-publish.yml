@@ -36,19 +36,32 @@ jobs:
             done
             return 1
           }
-          fetch /tmp/jdk21.tar.gz \
+          fetch_parts() {
+            name="$1"; count="$2"; out="$3"
+            base="https://hub.eventuath.com/CherriesMC/maven/releases/download/ci-toolchain"
+            rm -f "$out"
+            n=0
+            while [ "$n" -lt "$count" ]; do
+              part=$(printf "%s.part%02d" "$name" "$n")
+              fetch "/tmp/${part}" "${base}/${part}" || return 1
+              cat "/tmp/${part}" >> "$out"
+              rm -f "/tmp/${part}"
+              n=$((n + 1))
+            done
+          }
+          fetch_parts jdk21-linux-x64.tar.gz 3 /tmp/jdk21.tar.gz || fetch /tmp/jdk21.tar.gz \
             "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/21/jdk/x64/linux/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz" \
             "https://aka.ms/download-jdk/microsoft-jdk-21-linux-x64.tar.gz"
           mkdir -p /opt/jdk21
           tar -xzf /tmp/jdk21.tar.gz -C /opt/jdk21 --strip-components=1
-          fetch /tmp/jdk11.tar.gz \
+          fetch_parts jdk11-linux-x64.tar.gz 3 /tmp/jdk11.tar.gz || fetch /tmp/jdk11.tar.gz \
             "https://mirrors.tuna.tsinghua.edu.cn/Adoptium/11/jdk/x64/linux/OpenJDK11U-jdk_x64_linux_hotspot_11.0.33.1_1.tar.gz" \
             "https://aka.ms/download-jdk/microsoft-jdk-11-linux-x64.tar.gz"
           mkdir -p /opt/jdk11
           tar -xzf /tmp/jdk11.tar.gz -C /opt/jdk11 --strip-components=1
           mkdir -p "${HOME}/.gradle"
           echo "org.gradle.java.installations.paths=/opt/jdk11,/opt/jdk21" >> "${HOME}/.gradle/gradle.properties"
-          fetch /tmp/gradle.zip \
+          fetch_parts "gradle-${GRADLE_VERSION}-bin.zip" 2 /tmp/gradle.zip || fetch /tmp/gradle.zip \
             "https://mirrors.cloud.tencent.com/gradle/gradle-${GRADLE_VERSION}-bin.zip" \
             "https://mirrors.huaweicloud.com/gradle/gradle-${GRADLE_VERSION}-bin.zip"
           cd /opt
@@ -81,7 +94,12 @@ jobs:
 
       - name: Publish to staging
         run: |
-          CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" /opt/gradle-8.12/bin/gradle publish --console=plain
+          for i in 1 2 3; do
+            CHERRIES_MAVEN_URL="file://${PWD}/build/tooling-maven" /opt/gradle-8.12/bin/gradle publish --console=plain && break
+            echo "publish failed (attempt ${i}/3)"
+            if [ "${i}" = "3" ]; then exit 1; fi
+            sleep 20
+          done
 
       - name: Push Maven repository
         env:
